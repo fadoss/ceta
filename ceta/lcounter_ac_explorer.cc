@@ -604,7 +604,7 @@ namespace lcounter {
       carry_map_t::const_iterator imap = carry_map_.begin();
       const symbol_t* map_sym = (imap != carry_map_.end())
                               ? imap->first
-                              : NULL;
+                              : nullptr;
       for (SymbolIterator i = begin; i != end; ++i) {
         const symbol_t* cur_sym = &(*i);
         if (map_sym == cur_sym) {
@@ -612,7 +612,7 @@ namespace lcounter {
           ++imap;
            map_sym = (imap != carry_map_.end())
                    ? imap->first
-                   : NULL;
+                   : nullptr;
         } else {
           i->initialize_next(0);
         }
@@ -686,7 +686,7 @@ namespace lcounter {
     enum terminal_count_t { zero = 0, one = 1, two_plus = 2};
 
     counter_set_t()
-      : prev_(NULL),
+      : prev_(nullptr),
         terminal_count_(zero) {
     }
 
@@ -751,7 +751,7 @@ namespace lcounter {
       size_t power = 1;
       const counter_set_t* set = this;
       std::vector<term_t> subterms;
-      while (set != NULL) {
+      while (set != nullptr) {
         typedef sym_vector_t::const_iterator iter;
         iter iend = set->path_.end();
         for (iter i = set->path_.begin(); i != iend; ++i)
@@ -810,11 +810,8 @@ namespace lcounter {
       }
 
       // Initialize symbols_
-      {
-        typedef std::set<state_t>::const_iterator iter;
-        for (iter i = states.begin(); i != states.end(); ++i)
-          symbols_.add(*i);
-      }
+      for (const state_t& state : states)
+        symbols_.add(state);
 
       // Initialize rules_ from binary rules.
       // Note that rules are being converted from the form f(q1, q2) -> q
@@ -822,30 +819,25 @@ namespace lcounter {
       // hand sides of rules, this can be a little confusing.  state_t and
       // rule_t are referred to using the rule form f(q1, q2) -> q; crule_t
       // and symbol_t* are referred to using the rule form q := q1 q2.
-      {
-        typedef std::vector<rule_t>::const_iterator iter;
-        for (iter i = rules.begin(); i != rules.end(); ++i) {
-          const state_t& lhs1_st = lhs_state(*i, 0);
-          const state_t& lhs2_st = lhs_state(*i, 1);
-          const state_t& rhs_st = rhs(*i);
-          // Convert rules, canceling identical states that appear on both
-          // sides of rule.
-          symbol_t* lhs_sym = symbols_[rhs_st];
-          symbol_t* rhs_sym1 = symbols_[lhs1_st];
-          symbol_t* rhs_sym2 = symbols_[lhs2_st];
-          rules_.push_back(crule_t(lhs_sym, rhs_sym1, rhs_sym2));
-        }
+      for (const rule_t& rule : rules) {
+        const state_t& lhs1_st = lhs_state(rule, 0);
+        const state_t& lhs2_st = lhs_state(rule, 1);
+        const state_t& rhs_st = rhs(rule);
+        // Convert rules, canceling identical states that appear on both
+        // sides of rule.
+        symbol_t* lhs_sym = symbols_[rhs_st];
+        symbol_t* rhs_sym1 = symbols_[lhs1_st];
+        symbol_t* rhs_sym2 = symbols_[lhs2_st];
+        rules_.push_back(crule_t(lhs_sym, rhs_sym1, rhs_sym2));
       }
       // Add epsilon rules to rules_
-      { typedef std::set<state_t>::const_iterator iter;
-        for (iter i = states.begin(); i != states.end(); ++i) {
-          symbol_t* rhs_sym = symbols_[*i];
-          const std::set<state_t>& out_edges = closure.out_edges(*i);
-          for (iter j = out_edges.begin(); j != out_edges.end(); ++j) {
-            symbol_t* lhs_sym = symbols_[*j];
-            if (lhs_sym != rhs_sym)
-              rules_.push_back(crule_t(lhs_sym, rhs_sym, NULL));
-          }
+      for (const state_t& i : states) {
+        symbol_t* rhs_sym = symbols_[i];
+        const std::set<state_t>& out_edges = closure.out_edges(i);
+        for (const state_t& j : out_edges) {
+          symbol_t* lhs_sym = symbols_[j];
+          if (lhs_sym != rhs_sym)
+            rules_.push_back(crule_t(lhs_sym, rhs_sym, nullptr));
         }
       }
       print_rules();
@@ -856,9 +848,8 @@ namespace lcounter {
 
     void print_rules(void) const {
       std::cerr << "Printing rules " << std::endl;
-      typedef std::deque<crule_t>::const_iterator iter;
-      for (iter i = rules_.begin(); i != rules_.end(); ++i) {
-        std::cerr << *i << std::endl;
+      for (const crule_t& crule : rules_) {
+        std::cerr << crule << std::endl;
 
       }
       std::cerr << "Done Printing rules " << std::endl;
@@ -876,13 +867,12 @@ namespace lcounter {
         // Add new symbol_
         symbol_t* new_symbol = symbols_.add(term);
         // Add new rules
-        typedef std::set<state_t>::const_iterator iter;
-        for (iter i = nset.begin(); i != nset.end(); ++i) {
-          symbol_t* cur_sym = symbols_[*i];
-          rules_.push_back(crule_t(cur_sym, new_symbol, NULL));
+        for (const state_t& state : nset) {
+          symbol_t* cur_sym = symbols_[state];
+          rules_.push_back(crule_t(cur_sym, new_symbol, nullptr));
         }
         // Add special terminal rule.
-        rules_.push_back(crule_t(new_symbol, NULL, NULL));
+        rules_.push_back(crule_t(new_symbol, nullptr, nullptr));
         complete_ = false;
       }
     }
@@ -899,10 +889,9 @@ namespace lcounter {
       {
         std::deque<const lcounter_t*> queue;
 
-        typedef symbol_map_t::iterator sym_iter;
-        for (sym_iter i = symbols_.begin(); i != symbols_.end(); ++i) {
+        for (const auto& i : symbols_) {
           const lcounter_t* new_counter
-              = &(*counters.insert(lcounter_t(&(*i))).first);
+              = &(*counters.insert(lcounter_t(&i)).first);
           queue.push_back(new_counter);
         }
         while (!queue.empty()) {
@@ -942,41 +931,33 @@ namespace lcounter {
       typedef std::map<sym_vector_t, counter_set_t> next_counter_map_t;
       next_counter_map_t next_counter_map;
       // Add reachable states to next_counter_map
-      {
-        typedef counter_set_t::iterator iter;
-        for (iter i = set->begin(); i != set->end(); ++i) {
-          const next_map_t& nmap = trans_map.find(*i)->second;
-          typedef next_map_t::const_iterator iter;
-          for (iter j = nmap.begin(); j != nmap.end(); ++j) {
-            const sym_vector_t& terminals = j->first;
-            next_counter_map_t::iterator im =
-                    next_counter_map.find(terminals);
-            if (im == next_counter_map.end()) {
-              im = next_counter_map.insert(std::make_pair(terminals,
-                    counter_set_t(set, terminals))).first;
-            }
-            im->second.add_all(j->second.begin(), j->second.end());
+      for (const auto& i : *set) {
+        const next_map_t& nmap = trans_map.find(i)->second;
+        for (const auto& j : nmap) {
+          const sym_vector_t& terminals = j.first;
+          next_counter_map_t::iterator im =
+                  next_counter_map.find(terminals);
+          if (im == next_counter_map.end()) {
+            im = next_counter_map.insert(std::make_pair(terminals,
+                  counter_set_t(set, terminals))).first;
           }
+          im->second.add_all(j.second.begin(), j.second.end());
         }
       }
       // Add new counter_sets and reachables.
-      {
-        typedef next_counter_map_t::iterator iter;
-        iter iend = next_counter_map.end();
-        for (iter i = next_counter_map.begin(); i != iend; ++i) {
-          const counter_set_t& next_set = i->second;
+      for (const auto& i : next_counter_map) {
+        const counter_set_t& next_set = i.second;
 
-          if ((next_set.terminal_count() == counter_set_t::two_plus)
-              && !reachables.contains(next_set.accepting_states(), op_)) {
-            reachables.add(next_set.accepting_states(),
-                           next_set.term(theory_, op_));
-          }
-          typedef std::pair<set_ptr, bool> insert_result_t;
-          insert_result_t result = counter_sets.insert(next_set);
-          // Add to queue if next_set is new
-          if (result.second)
-            queue.push_back(result.first);
+        if ((next_set.terminal_count() == counter_set_t::two_plus)
+            && !reachables.contains(next_set.accepting_states(), op_)) {
+          reachables.add(next_set.accepting_states(),
+                         next_set.term(theory_, op_));
         }
+        typedef std::pair<set_ptr, bool> insert_result_t;
+        insert_result_t result = counter_sets.insert(next_set);
+        // Add to queue if next_set is new
+        if (result.second)
+          queue.push_back(result.first);
       }
     }
 

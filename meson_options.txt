@@ -1,0 +1,2 @@
+option('enable-debug', type: 'feature', value: 'disabled', description: 'no optimization, dump rutines')
+option('dev-doc', type: 'feature', value: 'disabled', description: 'build more detailed documentation of implementation')

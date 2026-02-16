@@ -118,7 +118,7 @@ namespace cfg {
 
     /** Returns set of nonterminals appearing in branches. */
     const std::set<Nonterminal>& branches(void) const {
-      if (impl_ == NULL)
+      if (impl_ == nullptr)
         throw std::logic_error("Unassigned implementation");
       return impl_->in_tree;
     }
@@ -148,9 +148,8 @@ namespace cfg {
 
     /** Add vector to leafs counts of this tree. */
     void add_leaf_counts(const std::map<size_t, size_t>& new_leafs) {
-      typedef std::map<size_t, size_t>::const_iterator iter;
-      for (iter i = new_leafs.begin(); i != new_leafs.end(); ++i)
-        impl_->leaf_counts[i->first] += i->second;
+      for (const auto& i : new_leafs)
+        impl_->leaf_counts[i.first] += i.second;
     }
 
     /** Structure for storing details of nonterminal implementation. */
@@ -261,7 +260,7 @@ namespace cfg {
      * tree with given root nonterminal.
      */
     const branch_set_t& branch_sets(const Nonterminal& root) const {
-      typename branch_map_t::const_iterator i = branch_sets_.find(root);
+      auto i = branch_sets_.find(root);
       return (i != branch_sets_.end()) ? i->second : empty_set_;
     }
 
@@ -272,14 +271,13 @@ namespace cfg {
     const tree_vector_t&
     constants(const Nonterminal& root, const branches_t& branches)
     const {
-      typedef typename constant_map_t::const_iterator iter;
-      iter i = constants_.find(constant_pair_t(root, branches));
+      auto i = constants_.find(constant_pair_t(root, branches));
       return (i != constants_.end()) ? i->second : empty_vector_;
     }
 
     /** Returns Parikh tree periods with given root. */
     const tree_vector_t& periods(const Nonterminal& root) const {
-      typename period_map_t::const_iterator i = periods_.find(root);
+      auto i = periods_.find(root);
       return (i != periods_.end()) ? i->second : empty_vector_;
     }
   private:
@@ -365,9 +363,8 @@ namespace cfg {
       // Perform base expansion.
       while (base_count_ != trees_.base().size()) {
         parikh_tree_t<Nonterminal> cur_tree = trees_.base()[base_count_];
-        typedef typename rrule_explorers_t::iterator iter;
-        for (iter i = rrules_.begin(); i != rrules_.end(); ++i)
-          i->explore(trees_, cur_tree);
+        for (rrule_explorer_t& i : rrules_)
+          i.explore(trees_, cur_tree);
         ++base_count_;
       }
 
@@ -382,17 +379,12 @@ namespace cfg {
     }
 
     std::map<Nonterminal, semilinear_set> image(void) const {
-      typedef typename std::vector<Nonterminal>::const_iterator nt_iter;
       typedef std::vector< parikh_tree_t<Nonterminal> > tree_vector_t;
-      typedef typename tree_vector_t::const_iterator tree_iter;
 
       // Build semilinear sets.
       std::map<Nonterminal, semilinear_set> result;
       // Iterate through nonterminals.
-      nt_iter nt_end = nonterminals_.end();
-      for (nt_iter i = nonterminals_.begin(); i != nt_end; ++i) {
-        const Nonterminal& cur_nt = *i;
-
+      for (const Nonterminal& cur_nt : nonterminals_) {
         // Create semilinear set we are going to build for cur_nt.
         semilinear_set& cur_set = result.insert(
            std::make_pair(cur_nt,
@@ -402,23 +394,20 @@ namespace cfg {
         const branch_set_t& bset = trees_.branch_sets(cur_nt);
 
         // For each branch set.
-        typedef typename branch_set_t::const_iterator branch_iter;
-        for (branch_iter ib = bset.begin(); ib != bset.end(); ++ib) {
+        for (const std::set<Nonterminal>& ib : bset) {
           // Create linear set group for branch set.
           linear_set_group group(terminal_count_);
           // Add constants for current nonterminal and branch set.
-          const tree_vector_t& c = trees_.constants(cur_nt, *ib);
-          for (tree_iter i = c.begin(); i != c.end(); ++i) {
-            std::vector<unsigned> leafc = i->leaf_counts(terminal_count_);
+          const tree_vector_t& c = trees_.constants(cur_nt, ib);
+          for (const auto& i : c) {
+            std::vector<unsigned> leafc = i.leaf_counts(terminal_count_);
             group.insert_constant(&leafc[0]);
           }
           // Add periods for each nonterminal in branch set.
-          typedef typename std::set<Nonterminal>::const_iterator nt_iter;
-          nt_iter p_end = ib->end();
-          for (nt_iter ip = ib->begin(); ip != p_end; ++ip) {
-            const tree_vector_t& p = trees_.periods(*ip);
-            for (tree_iter i = p.begin(); i != p.end(); ++i) {
-              std::vector<unsigned> leafc = i->leaf_counts(terminal_count_);
+          for (const Nonterminal& ip : ib) {
+            const tree_vector_t& p = trees_.periods(ip);
+            for (const auto& i : p) {
+              std::vector<unsigned> leafc = i.leaf_counts(terminal_count_);
               group.insert_period(&leafc[0]);
             }
           }
@@ -450,7 +439,6 @@ namespace cfg {
        */
       void explore(parikh_tree_list_t<Nonterminal>& list,
                    const parikh_tree_t<Nonterminal>& tree) {
-        typedef typename parikh_vector_t::const_iterator iter;
         bool root_in_tree = tree.branches().count(root_) > 0;
         bool tree_is_ground = !tree.nonterminal_leaf();
         // If the tree's root equals the left-hand-size of the rule.
@@ -458,15 +446,15 @@ namespace cfg {
           // Add tree "root_(tree, rhs_)" to list if is ground and
           if (tree_is_ground && (!root_in_tree || (root_ == rhs_)))
             list.insert(parikh_tree_t<Nonterminal>(root_, rhs_, tree));
-          for (iter i = rhs_matches_.begin(); i != rhs_matches_.end(); ++i)
-            explore(list, tree, *i);
+          for (const auto& i : rhs_matches_)
+            explore(list, tree, i);
           lhs_matches_.push_back(tree);
         }
         if (tree.root() == rhs_) {
           if (tree_is_ground && (!root_in_tree || (root_ == lhs_)))
             list.insert(parikh_tree_t<Nonterminal>(root_, lhs_, tree));
-          for (iter i = lhs_matches_.begin(); i != lhs_matches_.end(); ++i) {
-            explore(list, *i, tree);
+          for (const auto& i : lhs_matches_) {
+            explore(list, i, tree);
           }
           rhs_matches_.push_back(tree);
         }
@@ -510,17 +498,15 @@ namespace cfg {
       const nt_set_t& nt_set = tree.branches();
 
       // Iterate through each nonterminal in tree.
-      typedef typename nt_set_t::const_iterator nt_iter;
-      for (nt_iter i = nt_set.begin(); i != nt_set.end(); ++i) {
+      for (const Nonterminal& nt : nt_set) {
         // Get periods with root equal to current nonterminal.
         typedef std::vector<parikh_tree_t<Nonterminal> > tree_vector_t;
-        const tree_vector_t& periods = trees_.periods(*i);
+        const tree_vector_t& periods = trees_.periods(nt);
         // Iterate through each period.
-        typedef typename tree_vector_t::const_iterator v_iter;
-        for (v_iter ip = periods.begin(); ip != periods.end(); ++ip) {
+        for (const auto& ip : periods) {
           // Check that period would add new nonterminal to tree.
-          if (!subset(ip->branches(), nt_set))
-            trees_.insert(parikh_tree_t<Nonterminal>(tree, *ip));
+          if (!subset(ip.branches(), nt_set))
+            trees_.insert(parikh_tree_t<Nonterminal>(tree, ip));
         }
       }
     }
@@ -542,31 +528,22 @@ namespace cfg {
   template<typename Nonterminal>
   std::map<Nonterminal, semilinear_set>
   parikh_image(size_t terminal_count, const cfg_t<size_t, Nonterminal>& g) {
-
-    typedef typename cfg_t<size_t,Nonterminal>::nonterminal_iterator nt_iter;
-    typedef typename cfg_t<size_t,Nonterminal>::trule_iterator trule_iter;
-    typedef typename cfg_t<size_t,Nonterminal>::urule_iterator urule_iter;
-    typedef typename cfg_t<size_t,Nonterminal>::rrule_iterator rrule_iter;
-    typedef std::vector<parikh_tree_t<Nonterminal> > tree_vector_t;
-    typedef typename tree_vector_t::const_iterator tree_iter;
-
     // Maps each nonterminal to the nonterminals that it can reach via
     // epsilon transitions.
     typedef std::map<Nonterminal, std::set<Nonterminal> > urule_map_t;
     urule_map_t urule_map;
-    for (urule_iter i = g.urules_begin(); i != g.urules_end(); ++i)
+    for (auto i = g.urules_begin(); i != g.urules_end(); ++i)
       urule_map[i->rhs].insert(i->lhs);
 
     // Create explorer for each rrule
     std::vector< rrule_t<Nonterminal> > rrules;
-    for (rrule_iter i = g.rrules_begin(); i != g.rrules_end(); ++i) {
+    for (auto i = g.rrules_begin(); i != g.rrules_end(); ++i) {
       Nonterminal rhs1 = i->rhs1;
       Nonterminal rhs2 = i->rhs2;
       std::set<Nonterminal>& lhs_set = urule_map[i->lhs];
       lhs_set.insert(i->lhs);
-      typedef typename std::set<Nonterminal>::const_iterator iter;
-      for (iter i = lhs_set.begin(); i != lhs_set.end(); ++i)
-        rrules.push_back(rrule_t<Nonterminal>(*i, rhs1, rhs2));
+      for (const Nonterminal& nt : lhs_set)
+        rrules.push_back(rrule_t<Nonterminal>(nt, rhs1, rhs2));
     }
 
     parikh_constructor_t<Nonterminal> pc(g.nonterminals_begin(),
@@ -574,12 +551,11 @@ namespace cfg {
 
     typedef std::vector< std::set<Nonterminal> > trules_t;
     trules_t trules(terminal_count);
-    for (trule_iter i = g.trules_begin(); i != g.trules_end(); ++i)
+    for (auto i = g.trules_begin(); i != g.trules_end(); ++i)
       trules[i->rhs].insert(i->lhs);
 
-    typedef typename trules_t::const_iterator trules_iter;
-    for (trules_iter i = trules.begin(); i != trules.end(); ++i)
-      pc.add_terminal(i->begin(), i->end());
+    for (const auto& i : trules)
+      pc.add_terminal(i.begin(), i.end());
 
     return pc.image();
   }

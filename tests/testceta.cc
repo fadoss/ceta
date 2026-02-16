@@ -77,7 +77,7 @@ void test_and(void) {
   add_rule(ta, make_rule(and_op, {term1, cbool}, rbool));
   add_rule(ta, make_rule(and_op, {term2, cbool}, rbool));
 
-  set_predicate(ta, !cbool & !rbool);
+  set_predicate(ta, (!cbool) & (!rbool));
 
   test_result_t result = test_emptiness(ta);
 }
@@ -187,7 +187,7 @@ void test_nat_mset_sum_id() {
   // rNAT
   add_rule(ta, make_rule(sum, {rNAT}, rNAT));
 
-  set_predicate(ta, !rNAT & (dNat & !cNat | dMSet & !cMSet));
+  set_predicate(ta, (!rNAT) & ((dNat & !cNat) | (dMSet & !cMSet)));
 
   std::cerr << ta << std::endl;
   test_result_t result = test_emptiness(ta);
@@ -238,9 +238,9 @@ void test_term(void) {
   subterms.push_back(ta);
   subterms.push_back(ta);
 
-  term_t tfaa(th, g, &subterms[0], &subterms[3]);
+  term_t tfaa(th, g, &subterms[0], &subterms[0] + 3);
   subterms[0] = tfaa; subterms[1] = tb;
-  term_t tgfaab(th, f, &subterms[0], &subterms[3]);
+  term_t tgfaab(th, f, &subterms[0], &subterms[0] + 3);
 
   if (root(tgfaab) != b) {
     std::cerr << "Term: " << tgfaab << std::endl;
@@ -248,9 +248,9 @@ void test_term(void) {
   }
 
   subterms[0] = tgfaab; subterms[1] = tgfaab;
-  term_t tgbb(th, g, &subterms[0], &subterms[2]);
+  term_t tgbb(th, g, &subterms[0], &subterms[0] + 2);
   subterms[0] = tgbb;
-  term_t tgbbb(th, g, &subterms[0], &subterms[2]);
+  term_t tgbbb(th, g, &subterms[0], &subterms[0] + 2);
   if ((root(tgbbb) != g) || (subterm_count(tgbbb) != 3)) {
     std::cerr << "Term: " << tgbbb << std::endl;
     sig_error("Unexpected term");

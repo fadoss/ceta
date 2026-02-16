@@ -470,8 +470,8 @@ namespace ceta {
     : nr_(nr),
       nc_(nc),
       rank_(0),
-      row_idx_(NULL),
-      zero_fns_(NULL) {
+      row_idx_(nullptr),
+      zero_fns_(nullptr) {
     try {
       // contains lu matrix in column major order
       T lu_elts[nr*nc];

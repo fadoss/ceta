@@ -48,7 +48,7 @@ public:
 
   /** Returns true if this represents the empty string. */
   bool empty(void) const {
-    return impl_ == NULL;
+    return impl_ == nullptr;
   }
 
   /** Returns first character of list if it is nonempty. */
@@ -203,7 +203,7 @@ public:
 private:
   /** Returns true if node is in the valid range. */
   bool in_range(size_t node) const {
-    return (0 <= node) && (node < nodes_.size());
+    return node < nodes_.size();
   }
 
   /** Data for a branch node. */

@@ -68,9 +68,8 @@ namespace ceta {
           std::vector<term_t> subterms;
           subterms.reserve(next_string.size());
           // Build term from string.
-          typedef std::vector<size_t>::const_iterator iter;
-          for (iter i = next_string.begin(); i != next_string.end(); ++i) {
-            const term_t& term = (image_.begin() + *i)->second;
+          for (size_t i : next_string) {
+            const term_t& term = (image_.begin() + i)->second;
             subterms.push_back(term);
           }
           term_t term(theory_, op_, subterms.begin(), subterms.end());

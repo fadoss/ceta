@@ -89,10 +89,8 @@ public:
     size_t eqn_count = nonterminals_.size() + counts.size();
     size_t var_count = rules_.size() + erules_.size();
     // Add variables for each element of each set in counts.
-    typedef std::map<nt_set_t, size_t> counts_t;
-    typedef typename counts_t::const_iterator count_iter;
-    for (count_iter i = counts.begin(); i != counts.end(); ++i)
-      var_count += (i->first).size();
+    for (const auto &count : counts)
+      var_count += count.first.size();
 
     // Create coefficients vector.
     // This is in column major form, so we should populate coefficients
@@ -104,30 +102,27 @@ public:
     rule_lhs.reserve(var_count);
 
     // Add coefficients for regular rules.
-    typedef typename rules_t::const_iterator rule_iter;
-    for (rule_iter i = rules_.begin(); i != rules_.end(); ++i) {
-      --p_coef[i->lhs];
-      ++p_coef[i->rhs1];
-      ++p_coef[i->rhs2];
+    for (const auto& rule : rules_) {
+      --p_coef[rule.lhs];
+      ++p_coef[rule.rhs1];
+      ++p_coef[rule.rhs2];
       p_coef += eqn_count;
     }
 
     // Add coefficients for epsilon rules.
-    typedef typename erules_t::const_iterator erule_iter;
-    for (erule_iter i = erules_.begin(); i != erules_.end(); ++i) {
-      --p_coef[i->lhs];
-      ++p_coef[i->rhs];
+    for (const auto& erule : erules_) {
+      --p_coef[erule.lhs];
+      ++p_coef[erule.rhs];
       p_coef += eqn_count;
     }
 
     // Add coefficents for terminal rules.
     {
       size_t term_index = nonterminals_.size();
-      for (count_iter i = counts.begin(); i != counts.end(); ++i) {
-        const nt_set_t& cur_set = i->first;
-        typedef typename nt_set_t::const_iterator set_iter;
-        for (set_iter j = cur_set.begin(); j != cur_set.end(); ++j) {
-          --p_coef[nt_index(*j)];
+      for (const auto &count : counts) {
+        const nt_set_t& cur_set = count.first;
+        for (const auto &cur : cur_set) {
+          --p_coef[nt_index(cur)];
           ++p_coef[term_index];
           p_coef += eqn_count;
         }
@@ -139,8 +134,8 @@ public:
     std::vector<int> v(nonterminals_.size(), 0);
 
     // Initialize terminal values from counts.
-    for (count_iter i = counts.begin(); i != counts.end(); ++i) {
-      v.push_back(i->second);
+    for (const auto& count : counts) {
+      v.push_back(count.second);
     }
 
     // Commented out logging code for debugging.
@@ -202,17 +197,15 @@ public:
         added = true;
 
         // Get left-hand-side of all used rules.
-        typedef std::vector<unsigned>::const_iterator sol_iter;
-        sol_iter isol = sol.begin();
-
-        rule_iter r_end = rules_.end();
-        for (rule_iter i = rules_.begin(); added && (i != r_end); ++i) {
+        auto isol = sol.begin();
+        auto r_end = rules_.end();
+        for (auto i = rules_.begin(); added && (i != r_end); ++i) {
           added = (*isol == 0) || (reachables.count(i->lhs) > 0);
           ++isol;
         }
 
-        erule_iter e_end = erules_.end();
-        for (erule_iter i = erules_.begin(); added && (i != e_end); ++i) {
+        auto e_end = erules_.end();
+        for (auto i = erules_.begin(); added && (i != e_end); ++i) {
           added = (*isol == 0) || (reachables.count(i->lhs) > 0);
           ++isol;
         }

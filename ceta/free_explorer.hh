@@ -159,18 +159,15 @@ namespace ceta {
     /** Add reachable states for inputs to reachables_states_ */
     void operator()(const std::vector<reachable_image_t::iterator>& inputs) {
       std::set<state_t> states;
-      typedef std::vector<rule_t>::const_iterator rule_iter;
-      for (rule_iter i = rules_.begin(); i != rules_.end(); ++i) {
-        if (lhs_in_inputs(*i, inputs)) {
-          closure_.add_and_close(states, rhs(*i));
+      for (const rule_t& rule : rules_) {
+        if (lhs_in_inputs(rule, inputs)) {
+          closure_.add_and_close(states, rhs(rule));
         }
       }
       std::vector<term_t> subterms;
       subterms.reserve(inputs.size());
-      typedef std::vector<reachable_image_t::iterator>::const_iterator
-              input_iter;
-      for (input_iter i = inputs.begin(); i != inputs.end(); ++i) {
-        subterms.push_back((*i)->second);
+      for (const auto& i : inputs) {
+        subterms.push_back(i->second);
       }
       term_t term(theory_, op_, subterms.begin(), subterms.end());
       reachables_.add(states, term);

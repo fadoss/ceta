@@ -54,8 +54,8 @@ namespace cfg {
   bool operator<(const cfg_rule_t<Nonterminal>& x,
                  const cfg_rule_t<Nonterminal>& y) {
     return (x.lhs  < y.lhs)
-        || (x.lhs == y.lhs) && (x.first  < y.first)
-        || (x.lhs == y.lhs) && (x.first == y.first) && (x.second < y.second);
+        || (x.lhs == y.lhs && x.first  < y.first)
+        || (x.lhs == y.lhs && x.first == y.first && x.second < y.second);
   }
   /** Write rule to ostream. */
   template<typename Nonterminal>
@@ -236,7 +236,7 @@ namespace cfg {
   bool operator<(const prefix_pair_t<Nonterminal>& x,
                  const prefix_pair_t<Nonterminal>& y) {
     return (x.set < y.set)
-        || (x.set == y.set) && (x.nt < y.nt);
+        || (x.set == y.set && x.nt < y.nt);
   }
 
   /** Writes prefix pair to stream for debugging purposes. */
@@ -262,8 +262,7 @@ namespace cfg {
      */
     const std::set< prefix_pair_t<Nonterminal> >&
     operator[](const Nonterminal& second_arg) const {
-      typedef typename map_t::const_iterator iter;
-      iter i = map_.find(second_arg);
+      auto i = map_.find(second_arg);
       if (i != map_.end()) {
         return i->second;
       } else {
@@ -395,7 +394,7 @@ namespace cfg {
 
     /** Returns the ith earley set in trace. */
     const set_ptr& operator[](size_t i) const {
-      if ((i < 0) || (sets_.size() <= i))
+      if (sets_.size() <= i)
         throw std::logic_error("Index out of range.");
       return sets_[i];
     }

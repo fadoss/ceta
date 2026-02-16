@@ -42,10 +42,9 @@ void transitive_closure_impl(const std::map<E, std::set<E> >& edge_map,
     stack.pop_back();
     if (iedges == edge_map.end()) continue;
     const std::set<E>& edge_set = iedges->second;
-    typedef typename std::set<E>::const_iterator set_iter;
-    for (set_iter i = edge_set.begin(); i != edge_set.end(); ++i) {
-      bool added = set.insert(*i).second;
-      if (added) stack.push_back(*i);
+    for (const E& edge : edge_set) {
+      bool added = set.insert(edge).second;
+      if (added) stack.push_back(edge);
     }
   }
 }

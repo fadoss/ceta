@@ -73,12 +73,11 @@ namespace ceta {
     const std::set<state_t>
     coverage_set(const std::set<state_t>& set) const {
       std::set<state_t> result;
-      typedef std::set<state_t>::const_iterator iter;
-      for (iter i = set.begin(); i != set.end(); ++i) {
-        if (representative(*i) == *i) {
-          const std::set<state_t>& edges = in_edges(*i);
+      for (const state_t& state : set) {
+        if (representative(state) == state) {
+          const std::set<state_t>& edges = in_edges(state);
           if (!overlap(edges, set))
-            result.insert(*i);
+            result.insert(state);
         }
       }
       return result;
@@ -153,11 +152,9 @@ namespace ceta {
     const std::set<state_t> full_set(const std::set<state_t>& set) const {
       std::set<state_t> result;
 
-      typedef std::set<state_t>::const_iterator set_iter;
-      for (set_iter is = set.begin(); is != set.end(); ++is) {
-        typedef equiv_classes_t::const_iterator class_iter;
-        result.insert(*is);
-        class_iter ic = equiv_classes_.find(*is);
+      for (const state_t& state : set) {
+        result.insert(state);
+        auto ic = equiv_classes_.find(state);
         if (ic != equiv_classes_.end())
           result.insert(ic->second.begin(), ic->second.end());
       }
@@ -213,38 +210,28 @@ namespace ceta {
   std::ostream& operator<<(std::ostream& o, const closure_t& c) {
     {
       o << "Equivalence classes: " << std::endl;
-      typedef closure_t::equiv_classes_t::const_iterator iter;
-      iter iend = c.equiv_classes_.end();
-      for (iter i = c.equiv_classes_.begin(); i != iend; ++i)
-        o << i->first << " : " << i->second << std::endl;
+      for (const auto& eclass : c.equiv_classes_)
+        o << eclass.first << " : " << eclass.second << std::endl;
     }
     {
       o << "Representatives: " << std::endl;
-      typedef closure_t::representatives_t::const_iterator iter;
-      iter iend =   c.representatives_.end();
-      for (iter i = c.representatives_.begin(); i != iend; ++i)
-        o << i->first << " -> " << i->second << std::endl;
+      for (const auto& repr : c.representatives_)
+        o << repr.first << " -> " << repr.second << std::endl;
     }
     {
       o << "Crules: " << std::endl;
-      typedef closure_t::crules_t::const_iterator iter;
-      iter iend = c.crules_.end();
-      for (iter i = c.crules_.begin(); i != iend; ++i)
-        o << i->first << " -> " << i->second << std::endl;
+      for (const auto& crule : c.crules_)
+        o << crule.first << " -> " << crule.second << std::endl;
     }
     {
       o << "In edges: " << std::endl;
-      typedef closure_t::edge_map_t::const_iterator iter;
-      iter iend = c.in_edges_.end();
-      for (iter i = c.in_edges_.begin(); i != iend; ++i)
-        o << i->first << " <- " << i->second << std::endl;
+      for (const auto& edge : c.in_edges_)
+        o << edge.first << " <- " << edge.second << std::endl;
     }
     {
       o << "Out edges: " << std::endl;
-      typedef closure_t::edge_map_t::const_iterator iter;
-      iter iend = c.out_edges_.end();
-      for (iter i = c.out_edges_.begin(); i != iend; ++i)
-        o << i->first << " -> " << i->second << std::endl;
+      for (const auto& edge : c.out_edges_)
+        o << edge.first << " -> " << edge.second << std::endl;
     }
     return o;
   }
@@ -269,15 +256,14 @@ namespace ceta {
     Rules result;
     // Iterate through rules adding rule as necessary.
     std::vector<rule_t> rules = closure.op_rules(op);
-    typedef std::vector<rule_t>::const_iterator rule_iter;
-    for (rule_iter i = rules.begin(); i != rules.end(); ++i) {
-      state_t first_state  = lhs_state(*i, 0);
-      state_t second_state = lhs_state(*i, 1);
+    for (const rule_t& rule : rules) {
+      state_t first_state  = lhs_state(rule, 0);
+      state_t second_state = lhs_state(rule, 1);
 
       result.add_nonterminal(first_state);
       result.add_nonterminal(second_state);
-      result.add_nonterminal(rhs(*i));
-      result.add_rule(rhs(*i), first_state, second_state);
+      result.add_nonterminal(rhs(rule));
+      result.add_rule(rhs(rule), first_state, second_state);
     }
 
     std::vector< cfg::cfg_erule_t<state_t> > erules;
@@ -288,12 +274,11 @@ namespace ceta {
       state_t lhs = queue.back();
       queue.pop_back();
       const std::set<state_t>& rhs_set = closure.out_edges(lhs);
-      typedef std::set<state_t>::const_iterator set_iter;
-      for (set_iter i = rhs_set.begin(); i != rhs_set.end(); ++i) {
-        bool added = result.add_nonterminal(*i);
+      for (const state_t& state : rhs_set) {
+        bool added = result.add_nonterminal(state);
         if (added)
-          queue.push_back(*i);
-        result.add_erule(*i, lhs);
+          queue.push_back(state);
+        result.add_erule(state, lhs);
       }
     }
     return result;

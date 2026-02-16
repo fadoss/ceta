@@ -124,11 +124,9 @@ namespace ceta {
       const std::set<state_t>& set = next_set();
       const term_t& term = next_term();
 
-      typedef explorer_list_t::iterator iter;
-      for (iter i = explorers_.begin(); i != explorers_.end(); ++i) {
-        std::shared_ptr<op_explorer_t>& cur_explorer = *i;
+      for (auto &cur_explorer : explorers_) {
         bool prev_complete = cur_explorer->is_complete();
-        (*i)->add_reachable(set, term);
+        cur_explorer->add_reachable(set, term);
         // If i was previously complete and is not now.
         if (prev_complete && !cur_explorer->is_complete()) {
           active_.push_back(cur_explorer);

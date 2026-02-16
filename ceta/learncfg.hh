@@ -71,7 +71,7 @@ namespace cfg {
     /** Defines < to be a strict total order over subsets. */
     bool operator<(const eq_subset_t<Nonterminal>& rhs) const {
       return (primary_ <  rhs.primary_)
-          || (primary_ == rhs.primary_) && (secondary_ < rhs.secondary_);
+          || (primary_ == rhs.primary_ && secondary_ < rhs.secondary_);
     }
   private:
     /** Map from nonterminal to secondary nodes for nonterminal. */
@@ -492,9 +492,7 @@ namespace cfg {
         // Get old indices.
         const std::set<size_t>& indices = iold->second;
         // Iterate through indices to split on each.
-        typedef std::set<size_t>::const_iterator start_iter;
-        for (start_iter i = indices.begin(); i != indices.end(); ++i) {
-          size_t cur_start = *i;
+        for (size_t cur_start : indices) {
           trace_t suffix = trace_.suffix(cur_start);
           size_t new_node = tree.pick_child(node, suffix, false);
           followups_[node_t(nt, new_node)].insert(cur_start);
@@ -508,13 +506,11 @@ namespace cfg {
     const eq_subset_t<Nonterminal> eq_subset(void) const {
       eq_subset_t<Nonterminal> result;
       // Add primary nodes.
-      typedef typename primary_t::const_iterator pri_iter;
-      for (pri_iter i = primary_.begin(); i != primary_.end(); ++i)
-        result.add_primary(*i);
+      for (const auto& i : primary_)
+        result.add_primary(i);
       // Add followup nodes.
-      typedef typename followup_map_t::const_iterator follow_iter;
-      for (follow_iter i = followups_.begin(); i != followups_.end(); ++i)
-        result.add_secondary(i->first);
+      for (const auto& i : followups_)
+        result.add_secondary(i.first);
       return result;
     }
 
@@ -525,13 +521,11 @@ namespace cfg {
     const std::set<node_t> nodes(void) const {
       std::set<node_t> result;
       // Add primary nodes.
-      typedef typename primary_t::const_iterator pri_iter;
-      for (pri_iter i = primary_.begin(); i != primary_.end(); ++i)
-        result.insert(*i);
+      for (const auto& i : primary_)
+        result.insert(i);
       // Add secondary nodes.
-      typedef typename followup_map_t::const_iterator follow_iter;
-      for (follow_iter i = followups_.begin(); i != followups_.end(); ++i)
-        result.insert(i->first);
+      for (const auto& i : followups_)
+        result.insert(i.first);
       return result;
     }
 
@@ -558,10 +552,9 @@ namespace cfg {
       typedef std::optional<split_t> opt_split_t;
 
       // For each primary node
-      typedef typename primary_t::const_iterator pri_iter;
-      for (pri_iter i = primary_.begin(); i != primary_.end(); ++i) {
-        const Nonterminal& nt = i->first;
-        size_t prev_node = i->second;
+      for (const auto& i : primary_) {
+        const Nonterminal& nt = i.first;
+        size_t prev_node = i.second;
         const cfg_tree_t<Terminal, Nonterminal>& tree = map[nt];
         size_t cur_node = tree.next_node(prev_node, terminal);
 
@@ -581,20 +574,18 @@ namespace cfg {
           size_t path_length = path_.size() + 1;
           // Add initial nodes to result.followups_
           const std::set<Nonterminal>& follow = tree.followups();
-          typedef typename  std::set<Nonterminal>::const_iterator set_iter;
-          for (set_iter i = follow.begin(); i != follow.end(); ++i) {
-            node_t initial_node(*i, map[*i].initial());
+          for (const Nonterminal& nt : follow) {
+            node_t initial_node(nt, map[nt].initial());
             result.followups_[initial_node].insert(path_length);
           }
         }
       }
 
       // Iterate through followups.
-      typedef typename followup_map_t::const_iterator follow_iter;
-      for (follow_iter i = followups_.begin(); i != followups_.end(); ++i) {
-        const Nonterminal& nt = i->first.first;
-        size_t prev_node = i->first.second;
-        const std::set<size_t>& start_indices = i->second;
+      for (const auto& i : followups_) {
+        const Nonterminal& nt = i.first.first;
+        size_t prev_node = i.first.second;
+        const std::set<size_t>& start_indices = i.second;
         const cfg_tree_t<Terminal, Nonterminal>& tree = map[nt];
         size_t cur_node = tree.next_node(prev_node, terminal);
 
@@ -677,9 +668,7 @@ namespace cfg {
                    const std::set<size_t>& start_indices) {
       const Nonterminal& nt = tree.nonterminal();
       // For each start index.
-      typedef std::set<size_t>::const_iterator iter;
-      for (iter i = start_indices.begin(); i != start_indices.end(); ++i) {
-        size_t cur_start = *i;
+      for (size_t cur_start : start_indices) {
         // Get suffix of trace.
         std::vector<Terminal> suffix_path(prev_path.begin() + cur_start,
                                           prev_path.end());
@@ -687,8 +676,7 @@ namespace cfg {
         earley_trace_t<Nonterminal> suffix_trace = trace.suffix(cur_start);
         // Determine if trace recognized nonterminal at start index.
         // Check suffix
-        typedef std::optional<split_t> opt_split_t;
-        opt_split_t result =
+        auto result =
           check_next_node(tree, suffix_path, prev_node, terminal,
                           cur_node, suffix_trace, suffix_accepts);
         if (result) return result;
@@ -724,12 +712,10 @@ namespace cfg {
   template<typename Terminal, typename Nonterminal>
   std::ostream& operator<<(std::ostream& o,
                            const cfg_subset_t<Terminal, Nonterminal>& s) {
-    typedef cfg_subset_t<Terminal, Nonterminal> subset_t;
     o << "path: \""
       << make_range_writer(s.path().begin(), s.path().end(), "")
       << "\" primary: {";
-    typedef typename subset_t::primary_t::const_iterator primary_iter;
-    for (primary_iter i = s.primary().begin(); i != s.primary().end(); ++i) {
+    for (auto i = s.primary().begin(); i != s.primary().end(); ++i) {
       if (i != s.primary().begin())
         o << ", ";
 
@@ -745,12 +731,7 @@ namespace cfg {
   public:
     nonempty_queue_t(const chomsky_rules_t<Nonterminal>& rules)
       : rules_(rules) {
-      typedef std::vector< cfg_rule_t<Nonterminal> > rule_vector_t;
-      typedef typename rule_vector_t::const_iterator iter;
-      iter rules_begin = rules.rules().begin();
-      iter rules_end = rules.rules().end();
-      for (iter i = rules_begin; i != rules_end; ++i) {
-        const cfg_rule_t<Nonterminal>& cur_rule = *i;
+      for (const auto& cur_rule : rules.rules()) {
         // See if rule's lhs is in either argument.
         bool cyclic = (cur_rule.lhs == cur_rule.first)
                    || (cur_rule.lhs == cur_rule.second);
@@ -789,14 +770,13 @@ namespace cfg {
         {
           const instance_t& rhs_instance = instances_[cur_nt];
           const std::set<Nonterminal>& lhs_set = rules_.enext(cur_nt);
-          typedef typename std::set<Nonterminal>::const_iterator iter;
-          for (iter i = lhs_set.begin(); i != lhs_set.end(); ++i) {
+          for (const Nonterminal& nt : lhs_set) {
             // Update instance if it is shorter
             instance_iter cur_instance
-                    = add_instance(*i, rhs_instance.size());
+                    = add_instance(nt, rhs_instance.size());
             if (cur_instance != instances_.end()) {
               cur_instance->second = rhs_instance;
-              smaller_nonterminals.insert(*i);
+              smaller_nonterminals.insert(nt);
             }
           }
         }
@@ -804,10 +784,9 @@ namespace cfg {
         // Process new nonterminals for regular rules.
         {
           const std::set<rule_t>& cur_rules = rules(cur_nt);
-          typedef typename std::set<rule_t>::const_iterator iter;
-          for (iter i = cur_rules.begin(); i != cur_rules.end(); ++i) {
-            instance_iter first_iter = instances_.find(i->first);
-            instance_iter second_iter = instances_.find(i->second);
+          for (const rule_t& i : cur_rules) {
+            instance_iter first_iter = instances_.find(i.first);
+            instance_iter second_iter = instances_.find(i.second);
             // If both first and second iterator are bound.
             if (( first_iter == instances_.end())
              || (second_iter == instances_.end()))
@@ -819,10 +798,10 @@ namespace cfg {
 
             // Update instance if it is shorter
             instance_iter cur_instance
-                    = add_instance(i->lhs, first.size() + second.size());
+                    = add_instance(i.lhs, first.size() + second.size());
             if (cur_instance != instances_.end()) {
               cur_instance->second = make_instance(first, second);
-              smaller_nonterminals.insert(i->lhs);
+              smaller_nonterminals.insert(i.lhs);
             }
           }
         }
@@ -927,9 +906,8 @@ namespace cfg {
 
     /** Explore subset with all terminals. */
     void explore_subset(size_t subset) {
-      typedef typename std::vector<Terminal>::const_iterator iter;
-      for (iter i = terminals_.begin(); i != terminals_.end(); ++i) {
-        pair_t cur_pair(subset, *i);
+      for (const Terminal& i : terminals_) {
+        pair_t cur_pair(subset, i);
         // Add to pending.
         pending_.insert(cur_pair);
         // Erase information of previous exploration.
@@ -945,10 +923,9 @@ namespace cfg {
     /** Adds all exploration paths that reached subset to pending. */
     void explore_backlinks(size_t subset) {
       std::set<pair_t>& prev_pairs = backlinks_[subset];
-      typedef typename std::set<pair_t>::const_iterator iter;
-      for (iter i = prev_pairs.begin(); i != prev_pairs.end(); ++i) {
-        pending_.insert(*i);
-        explorations_.erase(*i);
+      for (const pair_t& i : prev_pairs) {
+        pending_.insert(i);
+        explorations_.erase(i);
       }
       prev_pairs.clear();
     }
@@ -985,9 +962,8 @@ namespace cfg {
         std::set<pair_t> empty_set;
         backlinks_.push_back(empty_set);
         // Add every terminal from index to pending.
-        typedef typename std::vector<Terminal>::const_iterator iter;
-        for (iter i = terminals_.begin(); i != terminals_.end(); ++i)
-          pending_.insert(pair_t(index, *i));
+        for (const Terminal& i : terminals_)
+          pending_.insert(pair_t(index, i));
       }
 
       // Update exploration, backlinks, and erase next_pending.
@@ -1051,9 +1027,8 @@ namespace cfg {
 
         // Build trace for path
         trace_t trace(tree_map_.rules(), cur_nt);
-        typedef typename std::vector<Terminal>::const_iterator iter;
-        for (iter i = cur_path.begin(); i != cur_path.end(); ++i) {
-          const std::set<Nonterminal>& nt_set = tree_map_.generators(*i);
+        for (const Terminal& i : cur_path) {
+          const std::set<Nonterminal>& nt_set = tree_map_.generators(i);
           parse(tree_map_.rules(), trace, nt_set.begin(), nt_set.end());
         }
         typedef cfg_tree_t<Terminal, Nonterminal> tree_t;
@@ -1139,9 +1114,8 @@ namespace cfg {
     void expand_node_subset_map(const std::set<node_t>& nodes,
                                 size_t subset_index) {
       // Iterate through nodes and add subset_index to each entry in map.
-      typedef typename std::set<node_t>::const_iterator iter;
-      for (iter i = nodes.begin(); i != nodes.end(); ++i)
-        node_subset_map_[*i].insert(subset_index);
+      for (const node_t& node : nodes)
+        node_subset_map_[node].insert(subset_index);
     }
 
     /**
@@ -1153,9 +1127,7 @@ namespace cfg {
       // For each subset that contains split node.
       node_t old_node(nt, node);
       const std::set<size_t>& subsets = node_subset_map_[old_node];
-      typedef std::set<size_t>::const_iterator subset_iter;
-      for (subset_iter i = subsets.begin(); i != subsets.end(); ++i) {
-        size_t cur_index = *i;
+      for (size_t cur_index : subsets) {
         subset_t& cur_subset = subsets_[cur_index];
         // Erase current subset from map.
         eq_subset_t<Nonterminal> cur_eq_subset = cur_subset.eq_subset();
@@ -1168,8 +1140,8 @@ namespace cfg {
         // Add new node to node_subset_map_
         expand_node_subset_map(cur_subset.nodes(), cur_index);
         // Add all exploration from and to current state.
-        queue_.explore_backlinks(*i);
-        queue_.explore_subset(*i);
+        queue_.explore_backlinks(cur_index);
+        queue_.explore_subset(cur_index);
       }
       // Erase old node from set.
       node_subset_map_.erase(old_node);

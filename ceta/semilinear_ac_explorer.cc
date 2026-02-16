@@ -43,21 +43,18 @@ namespace ceta {
       states.insert(rhs_states_.begin(), rhs_states_.end());
 
       // Add epsilon rules to rules_
-      { typedef std::set<state_t>::const_iterator iter;
-        for (iter i = states.begin(); i != states.end(); ++i) {
-          const std::set<state_t>& out_edges = closure.out_edges(*i);
-          for (iter j = out_edges.begin(); j != out_edges.end(); ++j) {
-            grammar_.add(*j, *i);
-          }
+      for (const state_t& i : states) {
+        const std::set<state_t>& out_edges = closure.out_edges(i);
+        for (const state_t& j : out_edges) {
+          grammar_.add(j, i);
         }
       }
 
       // Add regular rules to grammar.
-      typedef std::vector<rule_t>::const_iterator rule_iter;
-      for (rule_iter i = rules.begin(); i != rules.end(); ++i) {
-        // Add *i to grammar
+      for (const rule_t& rule : rules) {
+        // Add rule to grammar
         grammar_.add(cfg::make_rrule(
-                rhs(*i), lhs_state(*i, 0), lhs_state(*i, 1)));
+                rhs(rule), lhs_state(rule, 0), lhs_state(rule, 1)));
       }
     }
 
@@ -89,10 +86,8 @@ namespace ceta {
         grammar_.add_terminal(processed_count_);
         // Add production for each state in cur_set to cur_set to grammar.
         const std::set<state_t>& cur_set = i->first;
-        typedef std::set<state_t>::const_iterator state_iter;
-        state_iter set_end = cur_set.end();
-        for (state_iter j = cur_set.begin(); j != set_end; ++j)
-          grammar_.add(cfg::make_trule(*j, processed_count_));
+        for (const state_t& j : cur_set)
+          grammar_.add(cfg::make_trule(j, processed_count_));
         ++processed_count_;
       }
 
@@ -106,13 +101,9 @@ namespace ceta {
       pos.reserve(rhs_states_.size());
       std::vector<semilinear_set> neg;
       neg.reserve(rhs_states_.size());
-      {
-        typedef std::set<state_t>::const_iterator state_iter;
-        state_iter end = rhs_states_.end();
-        for (state_iter i = rhs_states_.begin(); i != end; ++i) {
-          pos.push_back(pimage.find(*i)->second);
-          neg.push_back(complement(pos.back()));
-        }
+      for (const state_t& state : rhs_states_) {
+        pos.push_back(pimage.find(state)->second);
+        neg.push_back(complement(pos.back()));
       }
 
       size_t reachable_count = state_count(image_);

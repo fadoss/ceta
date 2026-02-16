@@ -108,12 +108,9 @@ namespace closure {
 
   /** Adds reversed edges from input to output. */
   void reverse_map(const edge_map_t& input, edge_map_t& output) {
-    typedef edge_map_t::const_iterator iter;
-    for (iter i = input.begin(); i != input.end(); ++i) {
-      typedef std::set<state_t>::const_iterator set_iter;
-      set_iter jend = i->second.end();
-      for (set_iter j = i->second.begin(); j != jend; ++j)
-        output[*j].insert(i->first);
+    for (const auto &i : input) {
+      for (const state_t &j : i.second)
+        output[j].insert(i.first);
     }
   }
 
@@ -194,10 +191,9 @@ namespace closure {
 
       const std::set<state_t>& in_set = i->second;
       std::set<state_t>& out_set = output[rep];
-      typedef std::set<state_t>::const_iterator set_iter;
-      for (set_iter j = in_set.begin(); j != in_set.end(); ++j) {
-        map_iter jmap = reps.find(*j);
-        state_t rep = (jmap != reps.end()) ? jmap->second : *j;
+      for (const state_t& j : in_set) {
+        map_iter jmap = reps.find(j);
+        state_t rep = (jmap != reps.end()) ? jmap->second : j;
         out_set.insert(rep);
       }
     }
@@ -211,17 +207,15 @@ namespace closure {
     // Create edge map with out edges.
     edge_map_t out_edges;
     {
-      typedef ta_t::erule_iterator iter;
-      iter iend = erules_end(ta);
-      for (iter i = erules_begin(ta); i != iend; ++i)
+      auto iend = erules_end(ta);
+      for (auto i = erules_begin(ta); i != iend; ++i)
         out_edges[lhs(*i)].insert(rhs(*i));
     }
     // Initialize crules and out_edges from theory.
     {
       state_op_map_t state_op_map;
       guard_map_t guard_map;
-      typedef ta_t::rule_iterator rule_iter;
-      for (rule_iter i = rules_begin(ta); i != rules_end(ta); ++i) {
+      for (auto i = rules_begin(ta); i != rules_end(ta); ++i) {
         const rule_t& rule = *i;
         const op_t& cur_op = op(rule);
         if (is_constant(cur_op)) {
@@ -295,15 +289,11 @@ namespace closure {
       // Find cycles using in_edges and finish_stack
       find_cycles(in_edges, finish_stack, equiv_classes_);
       // Update represenatives from equiv_clases
-      typedef equiv_classes_t::const_iterator class_iter;
-      class_iter iend = equiv_classes_.end();
-      for (class_iter i = equiv_classes_.begin(); i != iend; ++i) {
-        state_t rep = i->first;
-        typedef std::set<state_t>::const_iterator set_iter;
-        set_iter jend = i->second.end();
-        for (set_iter j = i->second.begin(); j != jend; ++j) {
-          if (*j == rep) throw std::logic_error("Illegal");
-          representatives_.insert(std::make_pair(*j, rep));
+      for (const auto &eclass : equiv_classes_) {
+        state_t rep = eclass.first;
+        for (const state_t &j : eclass.second) {
+          if (j == rep) throw std::logic_error("Illegal");
+          representatives_.insert(std::make_pair(j, rep));
         }
       }
     }
@@ -333,20 +323,16 @@ namespace closure {
     add_representatives(out_edges, representatives_, out_edges_);
 
     // Populate rule_map_ with rules from automaton.
-    {
-      typedef ta_t::rule_iterator rule_iter;
-      for (rule_iter i = rules_begin(ta); i != rules_end(ta); ++i) {
-        // This first replaces each state with it's representative.
-        typedef rule_t::lhs_state_iterator iter;
-        std::vector<state_t> inputs;
-        inputs.reserve(lhs_state_count(*i));
-        iter iend = lhs_states_end(*i);
-        for (iter j = lhs_states_begin(*i); j != iend; ++j)
-          inputs.push_back(representative(*j));
-        state_t new_rhs = representative(rhs(*i));
-        rule_t new_rule(op(*i), inputs.begin(), inputs.end(), new_rhs);
-        rule_map_[op(*i)].push_back(new_rule);
-      }
+    for (auto i = rules_begin(ta); i != rules_end(ta); ++i) {
+      // This first replaces each state with it's representative.
+      std::vector<state_t> inputs;
+      inputs.reserve(lhs_state_count(*i));
+      auto iend = lhs_states_end(*i);
+      for (auto j = lhs_states_begin(*i); j != iend; ++j)
+        inputs.push_back(representative(*j));
+      state_t new_rhs = representative(rhs(*i));
+      rule_t new_rule(op(*i), inputs.begin(), inputs.end(), new_rhs);
+      rule_map_[op(*i)].push_back(new_rule);
     }
   }
 }

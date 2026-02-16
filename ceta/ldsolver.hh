@@ -65,7 +65,7 @@ namespace ceta {
      * Returns true if there is another solution and populate the vector with
      * the solution values.
      */
-    const bool next(std::vector<unsigned>& sol);
+    bool next(std::vector<unsigned>& sol);
   private:
     // Disable copy construction and assignment.
     ld_solver_t(const ld_solver_t&);

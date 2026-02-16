@@ -49,11 +49,10 @@ public:
   /** Returns complete set of representative states accepted by op. */
   const std::set<state_t> states(void) const {
     std::set<state_t> result;
-    typedef rule_vector_t::const_iterator rule_iter;
     // Iterate through rules.
-    for (rule_iter ir = rules_.begin(); ir != rules_.end(); ++ir) {
-      if (lhs_in_states(*ir))
-        closure_.add_and_close(result, rhs(*ir));
+    for (const rule_t& rule : rules_) {
+      if (lhs_in_states(rule))
+        closure_.add_and_close(result, rhs(rule));
     }
     return result;
   }
@@ -98,11 +97,10 @@ public:
   /** Returns complete set of representative states accepted by op. */
   const std::set<state_t> states(void) const {
     std::set<state_t> result;
-    typedef rule_vector_t::const_iterator rule_iter;
     // Iterate through rules.
-    for (rule_iter ir = rules_.begin(); ir != rules_.end(); ++ir) {
-      if (lhs_in_states(*ir))
-        closure_.add_and_close(result, rhs(*ir));
+    for (const rule_t& rule : rules_) {
+      if (lhs_in_states(rule))
+        closure_.add_and_close(result, rhs(rule));
     }
     return result;
   }
@@ -142,12 +140,10 @@ public:
   }
 
   const std::set<state_t> states(void) const {
-    typedef parse_result_t::const_iterator iter;
-    iter iend = parse_result_.end();
     std::set<state_t> result;
-    for (iter i = parse_result_.begin(); i != iend; ++i) {
-      if (i->set == trace_[0])
-        result.insert(i->nt);
+    for (const auto& i : parse_result_) {
+      if (i.set == trace_[0])
+        result.insert(i.nt);
     }
     return result;
   }

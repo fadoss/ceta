@@ -286,7 +286,7 @@ namespace ceta {
    */
   inline
   op_t make_constant(const std::string& name, const kind_t& output) {
-    const kind_t* end = NULL;
+    const kind_t* end = nullptr;
     return op_t(name, end, end, output);
   }
   /**
@@ -811,7 +811,7 @@ namespace ceta {
    */
   inline
   term_t make_constant(const theory_t& theory, const op_t& op) {
-    const term_t* end = NULL;
+    const term_t* end = nullptr;
     return term_t(theory, op, end, end);
   }
   /**
@@ -1216,7 +1216,7 @@ namespace ceta {
   inline
   bool operator<(const erule_t& x, const erule_t& y) {
     return (lhs(x) <  lhs(y))
-        || (lhs(x) == lhs(y)) && (rhs(x) < rhs(y));
+        || (lhs(x) == lhs(y) && rhs(x) < rhs(y));
   }
 
   /**\internal
@@ -1331,9 +1331,9 @@ namespace ceta {
   inline
   bool operator<(const rule_t& x, const rule_t& y) {
     return (op(x)  < op(y))
-        || (op(x) == op(y)) && (rhs(x)  < rhs(y))
-        || (op(x) == op(y)) && (rhs(x) == rhs(y))
-                            && (x.lhs_states_ < y.lhs_states_);
+        || (op(x) == op(y) && rhs(x)  < rhs(y))
+        || (op(x) == op(y) && rhs(x) == rhs(y)
+                           && x.lhs_states_ < y.lhs_states_);
   }
   /**
    * Returns the state with index i on the left-hand-side of the rule.
@@ -1359,7 +1359,7 @@ namespace ceta {
    */
   inline
   rule_t make_constant_rule(const op_t& lhs_op, const state_t& rhs) {
-    const state_t* lhs_states = NULL;
+    const state_t* lhs_states = nullptr;
     return rule_t(lhs_op, lhs_states, lhs_states, rhs);
   }
   /**

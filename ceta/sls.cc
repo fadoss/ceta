@@ -42,8 +42,8 @@ using std::gcd;
 namespace ceta {
   class lsg_impl {
   public:
-    typedef std::set< std::vector<unsigned> > element_container;
-    typedef element_container::const_iterator iterator;
+    using element_container = std::set< std::vector<unsigned> >;
+    using iterator = element_container::const_iterator;
 
     lsg_impl(size_t dim = 0)
       : dim_(dim),
@@ -105,8 +105,8 @@ namespace ceta {
       {
         int* icoef(coef);
         // Populate coef with periods
-        for (iterator i(periods_.begin()); i != periods_.end(); ++i) {
-          std::copy(i->begin(), i->end(), icoef);
+        for (const auto& i : periods_) {
+          std::copy(i.begin(), i.end(), icoef);
           icoef += dim_;
         }
       }
@@ -231,8 +231,8 @@ namespace impl {
 
   class constant_insert_iterator {
   public:
-    typedef std::output_iterator_tag iterator_category;
-    typedef unsigned* value_type;
+    using iterator_category = std::output_iterator_tag;
+    using value_type = unsigned*;
 
     explicit constant_insert_iterator(linear_set_group& g) : g_(g) {};
     constant_insert_iterator& operator++(void) { return *this; }
@@ -250,11 +250,11 @@ namespace impl {
   template<class I>
   class period_insert_iterator {
   public:
-    typedef std::output_iterator_tag iterator_category;
-    typedef I value_type;
-    typedef I& reference;
-    typedef I* pointer;
-    typedef ptrdiff_t difference_type;
+    using iterator_category = std::output_iterator_tag;
+    using value_type = I;
+    using reference = I*;
+    using pointer = I&;
+    using difference_type = ptrdiff_t;
 
     explicit period_insert_iterator(linear_set_group& g)
       : g_(g) {
@@ -392,19 +392,18 @@ namespace ceta {
             col_matrix_view<int>(x.dim(), xnp, coef),
             period_insert_iterator<const unsigned*>(result)));
 
-    typedef linear_set_group::iterator iter;
-    for (iter ix(x.constants().begin()); ix != x.constants().end(); ++ix) {
-      for (iter iy(y.constants().begin()); iy != y.constants().end(); ++iy) {
+    for (const auto& ix : x.constants()) {
+      for (const auto& iy : y.constants()) {
 
         // Compute difference of two constants
         int diff[x.dim()];
-        std::transform(iy->begin(), iy->end(),
-                       ix->begin(),
+        std::transform(iy.begin(), iy.end(),
+                       ix.begin(),
                        diff, minus<int>());
 
         solver.solve(diff);
         retrieve_solutions(solver,
-            make_linear_transform(dim, xnp, &(*ix)[0],
+            make_linear_transform(dim, xnp, &ix[0],
                 col_matrix_view<int>(dim, xnp, coef),
                 constant_insert_iterator(result)));
       }
@@ -413,9 +412,9 @@ namespace ceta {
   }
 
   class sls_impl {
-    typedef std::set<linear_set_group, strict_period_order> container;
+    using container = std::set<linear_set_group, strict_period_order>;
   public:
-    typedef container::const_iterator iterator;
+    using iterator = container::const_iterator;
 
     sls_impl(size_t dim = 0)
       : dim_(dim),
@@ -455,10 +454,8 @@ namespace ceta {
           groups_.insert(copy);
         } else {
           linear_set_group& original = const_cast<linear_set_group&>(*i);
-          for (lsg_impl::iterator ic(group.constants().begin());
-               ic != group.constants().end();
-               ++ic) {
-            original.insert_constant(&(*ic)[0]);
+          for (const auto& ic : group.constants()) {
+            original.insert_constant(&ic[0]);
           }
           original.compact_constants();
         }
@@ -503,17 +500,14 @@ namespace ceta {
   }
 
   std::ostream& operator<<(std::ostream& o, const semilinear_set& s) {
-    typedef ceta::semilinear_set::iterator iter;
-
-    for (iter i = s.begin(); i != s.end(); ++i)
-      o << *i << std::endl;
+    for (const auto& i : s)
+      o << i << std::endl;
     return o;
   }
 
   bool member(const unsigned* e, const semilinear_set& set) {
-    typedef semilinear_set::iterator iter;
     bool found(false);
-    for (iter i(set.begin()); !found && (i != set.end()); ++i)
+    for (auto i(set.begin()); !found && (i != set.end()); ++i)
       found = i->member(e);
     return found;
   }
@@ -525,9 +519,9 @@ namespace ceta {
       throw logic_error("Semilinear dimensions must be equal.");
     }
     semilinear_set result(x.dim());
-    for (semilinear_set::iterator ix(x.begin()); ix != x.end(); ++ix)
-      for (semilinear_set::iterator iy(y.begin()); iy != y.end(); ++iy)
-        result.insert(intersect(*ix, *iy));
+    for (const auto& ix : x)
+      for (const auto& iy : y)
+        result.insert(intersect(ix, iy));
     return result;
   }
 
@@ -548,7 +542,11 @@ namespace ceta {
 
     linear_set_group g(dim);
     // Add constants with minimum cardinality
-    size_t stack[min_size];
+    // BUG: unless dim == 0, the following loop will always overflow the stack
+    // array because the else branch will access stack[min_size] in min_size-1
+    // iterations. To avoid the illegal memory access, I have changed stack's
+    // size from min_size to min_size+1, without understanding what's being done.
+    size_t stack[min_size + 1];
     size_t i(0);
     stack[i] = 0;
     bool complete = false;
@@ -630,15 +628,13 @@ namespace impl {
       vector<int> cur_fn
         = scale_to_integers(lu.zero_fn(iFn), lu.zero_fn(iFn) + lu.nc());
 
-      typedef vector<int>::const_iterator iter;
-
       unsigned posSum(0);
       unsigned negSum(0);
-      for (iter i(cur_fn.begin()); i != cur_fn.end(); ++i) {
-        if (*i < 0) {
-          negSum -= *i;
+      for (int i : cur_fn) {
+        if (i < 0) {
+          negSum -= i;
         } else {
-          posSum += *i;
+          posSum += i;
         }
       }
       if ((negSum < posSum) && (negSum < bestSum)) {
@@ -670,10 +666,9 @@ namespace impl {
   static
   void add_independent_periods(const linear_set_group& g,
       semilinear_set& result) {
-    typedef set< vector<unsigned> > constant_set;
+    using constant_set = set< vector<unsigned> >;
 
-    typedef constant_set::iterator iter;
-    typedef vector<unsigned*> period_key;
+    using period_key = vector<unsigned*>;
 
     // Mapping from periodKey identifying inactive periods to constant
     // vectors for that group of inactive periods.
@@ -694,9 +689,8 @@ namespace impl {
     {
       unsigned* iarray = reinterpret_cast<unsigned*>(period_array);
 
-      typedef period_key::iterator iter;
-      for (iter i(initial.begin()); i != initial.end(); ++i) {
-        *i = iarray;
+      for (unsigned*& i : initial) {
+        i = iarray;
         iarray += dim;
       }
     }
@@ -721,8 +715,8 @@ namespace impl {
         linear_set_group new_group(g.dim());
 
         // Add base_cons to new_group
-        for (iter i(base_cons.begin()); i != base_cons.end(); ++i) {
-          new_group.insert_constant(&(*i)[0]);
+        for (const auto& i : base_cons) {
+          new_group.insert_constant(&i[0]);
         }
 
         // Add periods to new_group
@@ -755,10 +749,10 @@ namespace impl {
             constant_set& newCS(queue[new_key]);
 
             // Expand base_cons appropriately
-            for (iter ic(base_cons.begin()); ic != base_cons.end(); ++ic) {
+            for (const auto& ic : base_cons) {
               unsigned c[g.dim()];
               // Copy original constant into c
-              std::copy(ic->begin(), ic->end(), c);
+              std::copy(ic.begin(), ic.end(), c);
 
               unsigned limit = best_sol[ip];
               for (unsigned i(0); i != limit; ++i) {
@@ -816,17 +810,15 @@ namespace impl {
 
   enum col_sign {zero_sign = 0, pos_sign = 1, neg_sign = -1};
 
-  typedef std::vector<col_sign> sign_vector;
+  using sign_vector = std::vector<col_sign>;
 
   static
   bool compatible_types(const sign_vector& x, const sign_vector& y) {
     bool compatible = (x.size() == y.size());
 
-    typedef sign_vector::const_iterator iter;
-
-    iter ix(x.begin());
-    iter x_end(x.end());
-    iter iy(y.begin());
+    auto ix(x.begin());
+    auto x_end(x.end());
+    auto iy(y.begin());
     while (compatible && (ix != x_end)) {
       compatible = *ix * *iy >= 0;
       ++ix; ++iy;
@@ -888,16 +880,15 @@ namespace impl {
   }
 
 
-  typedef map<sign_vector, set<vector<unsigned> > > sign_map_t;
+  using sign_map_t = map<sign_vector, set<vector<unsigned> > >;
 
   static
   set<sign_vector> most_specific_signs(const sign_map_t& types) {
 
     set<sign_vector> buffer;
     // Add all types into buffer
-    typedef sign_map_t::const_iterator iter;
-    for (iter i(types.begin()); i != types.end(); ++i) {
-      buffer.insert(i->first);
+    for (const auto& i : types) {
+      buffer.insert(i.first);
     }
 
     // Build set containing all compatible combinations of types
@@ -905,12 +896,10 @@ namespace impl {
     while (buffer.empty() == false) {
       set<sign_vector>::iterator top(buffer.begin());
 
-      for (set<sign_vector>::const_iterator cur(combos.begin());
-           (cur != combos.end());
-           ++cur) {
-        if (compatible_not_subsumed(*top, *cur)
-             && (combos.find(intersect_signs(*top, *cur)) == combos.end())) {
-          buffer.insert(intersect_signs(*top, *cur));
+      for (const sign_vector& cur : combos) {
+        if (compatible_not_subsumed(*top, cur)
+             && (combos.find(intersect_signs(*top, cur)) == combos.end())) {
+          buffer.insert(intersect_signs(*top, cur));
         }
       }
       combos.insert(*top);
@@ -965,8 +954,8 @@ namespace impl {
       throw std::logic_error("x.dim() cannot be smaller than y.dim()");
     }
 
-    for (semilinear_set::iterator i(y.begin()); i != y.end(); ++i)
-      x.insert(*i);
+    for (const auto& i : y)
+      x.insert(i);
     return x;
   }
 
@@ -1046,12 +1035,10 @@ namespace impl {
 
     set<sign_vector> max_signs = most_specific_signs(sign_map);
 
-    typedef set<sign_vector>::iterator iter;
-
     // Compute W_{1\/2} for periods
-    for (iter isign(max_signs.begin()); isign != max_signs.end(); ++isign) {
+    for (const sign_vector& isign : max_signs) {
       linear_set_group new_group(dim);
-      const sign_vector& type(*isign);
+      const sign_vector& type(isign);
 
       // Indices stores which indices to check in solution. If a vector is
       // positive at one of these indices, then add it is a constant.
@@ -1073,25 +1060,22 @@ namespace impl {
       }
 
       if (posidx != posidxEnd) {
-        typedef sign_map_t::iterator iter;
-        for (iter im(sign_map.begin()); im != sign_map.end(); ++im) {
-          if (partially_le(im->first, type)) {
+        for (auto& im : sign_map) {
+          if (partially_le(im.first, type)) {
             // Determine if vectors should be constants.
             bool isCons(false);
             for (size_t* pidx(posidx);
                  (isCons == false) && (pidx != posidxEnd);
                  ++pidx) {
-              isCons = (im->first[*pidx] != 0);
+              isCons = (im.first[*pidx] != 0);
             }
-            set< vector<unsigned> >& solset(im->second);
-            for (set< vector<unsigned> >::iterator iv(solset.begin());
-                 iv != solset.end();
-                 ++iv) {
+            set< vector<unsigned> >& solset(im.second);
+            for (const vector<unsigned>& iv : solset) {
               // insert_constant and period will just add first g.dim()
               // values to new_group
               if (isCons)
-                new_group.insert_constant(&(*iv)[0]);
-              new_group.insert_period(&(*iv)[0]);
+                new_group.insert_constant(&iv[0]);
+              new_group.insert_period(&iv[0]);
             }
           }
         }
@@ -1111,23 +1095,20 @@ namespace impl {
 
     valid_group.insert_constant(zero_vector);
 
-    typedef map<sign_vector, set< vector<unsigned> > >::iterator sign_iter;
-    for (sign_iter im = sign_map.begin(); im != sign_map.end(); ++im) {
+    for (const auto& im : sign_map) {
       bool validsol(true);
       for (size_t i(0); validsol && (i != np); ++i) {
-        validsol = (im->first[i] != pos_sign);
+        validsol = (im.first[i] != pos_sign);
       }
       for (size_t i(np); validsol && (i != dim); ++i) {
-        validsol = (im->first[i] == zero_sign);
+        validsol = (im.first[i] == zero_sign);
       }
       if (validsol) {
         // Add each solution to set
-        for (set< vector<unsigned> >::iterator iv = im->second.begin();
-             iv != im->second.end();
-             ++iv) {
+        for (const vector<unsigned>& iv : im.second) {
           unsigned v[dim + np];
-          std::copy(iv->begin(), iv->begin() + dim, v);
-          std::copy(iv->begin() + 2*dim, iv->begin() + 2*dim + np, v + dim);
+          std::copy(iv.begin(), iv.begin() + dim, v);
+          std::copy(iv.begin() + 2*dim, iv.begin() + 2*dim + np, v + dim);
           valid_group.insert_period(v);
         }
       }
@@ -1200,29 +1181,23 @@ namespace impl {
       result.insert(belowgroup);
     }
 
-    typedef semilinear_set::iterator sls_iter;
+    using sls_iter = semilinear_set::iterator;
 
     // Copy set with constants incremented by *ic into result
     for (sls_iter iset(set.begin()); iset != set.end(); ++iset) {
       const linear_set_group& group(*iset);
       linear_set_group copy(set.dim());
 
-      typedef linear_set_group::iterator lsg_iter;
-
-      lsg_iter c_begin = group.constants().begin();
-      lsg_iter c_end   = group.constants().end();
-      for (lsg_iter ic(c_begin); ic != c_end; ++ic) {
+      for (const auto& ic : group.constants()) {
         unsigned v[set.dim()];
         for (size_t i(0); i != set.dim(); ++i)
-          v[i] = offset[i] + (*ic)[i];
+          v[i] = offset[i] + ic[i];
         copy.insert_constant(v);
       }
 
       // Copy periods from orig into copy
-      lsg_iter p_begin = group.periods().begin();
-      lsg_iter p_end   = group.periods().end();
-      for (lsg_iter i(p_begin); i != p_end; ++i)
-        copy.insert_period(&i->begin()[0]);
+      for (const auto& i : group.periods())
+        copy.insert_period(&i.begin()[0]);
       result.insert(copy);
     }
     return result;
@@ -1231,11 +1206,9 @@ namespace impl {
 
 namespace ceta {
   semilinear_set independent_periods(const semilinear_set& set) {
-    typedef semilinear_set::iterator iter;
-
     semilinear_set result(set.dim());
-    for (iter i = set.begin(); i != set.end(); ++i)
-      add_independent_periods(*i, result);
+    for (const auto& i : set)
+      add_independent_periods(i, result);
     return result;
   }
 
@@ -1249,7 +1222,7 @@ namespace ceta {
 
     semilinear_set result(complete_set(g.dim()));
 
-    typedef linear_set_group::iterator iter;
+    using iter = linear_set_group::iterator;
     iter c_begin = g.constants().begin();
     iter c_end = g.constants().end();
 

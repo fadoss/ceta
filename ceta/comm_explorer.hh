@@ -73,10 +73,9 @@ namespace ceta {
     void explore(reachable_sets_t& reachables,
                  const reachable_t& x, const reachable_t& y) {
       std::set<state_t> states;
-      typedef std::vector<rule_t>::const_iterator rule_iter;
-      for (rule_iter i = rules_.begin(); i != rules_.end(); ++i) {
-        if (lhs_in_inputs(*i, x.first, y.first)) {
-          closure_.add_and_close(states, rhs(*i));
+      for (const rule_t& rule : rules_) {
+        if (lhs_in_inputs(rule, x.first, y.first)) {
+          closure_.add_and_close(states, rhs(rule));
         }
       }
       const term_t subterms[] = { x.second, y.second };
@@ -93,8 +92,8 @@ namespace ceta {
                        const std::set<state_t>& y) {
       const state_t& lhs0 = lhs_state(rule, 0);
       const state_t& lhs1 = lhs_state(rule, 1);
-      return (x.count(lhs0) > 0) && (y.count(lhs1) > 0)
-          || (x.count(lhs1) > 0) && (y.count(lhs0) > 0);
+      return (x.count(lhs0) > 0 && y.count(lhs1) > 0)
+          || (x.count(lhs1) > 0 && y.count(lhs0) > 0);
     }
 
     /** Theory for exploer. */

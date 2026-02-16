@@ -157,7 +157,7 @@ namespace impl {
       next_node_ -= node_size_;
 
       // Get location of last var to expand if any.
-      const size_t* lastVar = (varEnd == varStart) ? NULL : (varEnd - 1);
+      const size_t* lastVar = (varEnd == varStart) ? nullptr : (varEnd - 1);
 
       for (const size_t* curVar(varStart); curVar != varEnd; ++curVar) {
         // Get index of variable to increment
@@ -245,20 +245,16 @@ namespace impl {
     }
 
     void clear(void) {
-      typedef vector<const unsigned*>::const_iterator iter;
-
-      for (iter i = s_.begin(); i != s_.end(); ++i) {
-        delete [] *i;
+      for (const unsigned * p : s_) {
+        delete [] p;
       }
       s_.clear();
     }
 
     /** Returns true if no previous solution is elementwise less than sol. */
     bool is_min(const unsigned* sol) const {
-      typedef vector<const unsigned*>::const_iterator iter;
-
       bool result = true;
-      for (iter i = s_.begin(); result && (i != s_.end()); ++i)
+      for (auto i = s_.begin(); result && (i != s_.end()); ++i)
         result = !elementwise_less(*i, *i + nc_, sol);
       return result;
     }
@@ -307,11 +303,11 @@ namespace impl {
                             const size_t* unfrozen_indices,
                             const col_matrix<int>& m) {
       map_type::const_iterator i = map_.find(frozen_cols);
-      LU<rational>* lu = NULL;
+      LU<rational>* lu = nullptr;
       if (i != map_.end()) {
         lu = i->second;
       } else {
-        bool* frozen_copy = NULL;
+        bool* frozen_copy = nullptr;
         try {
           // Initialize copy of frozen_cols
           frozen_copy = new bool[nc_];
@@ -520,7 +516,7 @@ namespace ceta {
         #ifdef GAUSSIAN_EXTENSIONS
         size_t& rank = stack_.rank();
         size_t unfrozen_indices[unfrozen_count];
-        const LU<rational>* lu = NULL;
+        const LU<rational>* lu = nullptr;
         if (unfrozen_count <= rank) {
           // Initialize unfrozen_indices
           indices_with_value(frozen_vars, frozen_vars + nc_, false,
@@ -659,7 +655,7 @@ namespace ceta {
     solver_->solve(v);
   }
 
-  const bool ld_solver_t::next(vector<unsigned>& sol) {
+  bool ld_solver_t::next(vector<unsigned>& sol) {
     return solver_->next(sol);
   }
 
