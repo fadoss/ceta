@@ -1,0 +1,91 @@
+name: Build Ceta
+
+on:
+  push:
+    branches: [ 'main' ]
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+    - uses: actions/checkout@v7
+    - name: Configure
+      run: |
+         autoreconf -i
+         CXXFLAGS="-std=c++17" ./configure --prefix=/
+    - name: Compile
+      run: make
+    - name: Package
+      run: |
+        mkdir -p installdir/lib
+        DESTDIR=installdir make install
+        cd installdir
+        strip lib/libceta.so.1
+        strip --strip-unneeded lib/libceta.a
+        tar -zcf ../libceta-linux-x86_64.tar.gz *
+    - name: Upload binaries
+      uses: softprops/action-gh-release@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        body: Binaries
+        files: libceta-linux-x86_64.tar.gz
+        tag_name: latest
+
+  build-mac:
+    runs-on: macos-15-intel
+    steps:
+    - uses: actions/checkout@v7
+    - name: Configure
+      run: |
+         brew install automake
+         sed 's/-Wl,-soname,\$(CETA_SO_LIB)//' Makefile.am > Makefile.am.bak
+         sed 's/libceta.so.1/libceta.dylib/' Makefile.am.bak > Makefile.am
+         autoreconf -i
+         CXXFLAGS="-std=c++17" ./configure --prefix=/
+    - name: Compile
+      run: make
+    - name: Package
+      run: |
+        mkdir -p installdir/lib
+        DESTDIR=installdir make install
+        cd installdir
+        strip -ru lib/libceta.dylib
+        tar -zcf ../libceta-darwin-x86_64.tar.gz *
+    - name: Upload binaries
+      uses: softprops/action-gh-release@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        body: Binaries
+        files: libceta-darwin-x86_64.tar.gz
+        tag_name: latest
+  
+  build-mac-arm:
+    runs-on: macos-15-xlarge
+    steps:
+    - uses: actions/checkout@v7
+    - name: Configure
+      run: |
+         brew install automake
+         sed 's/-Wl,-soname,\$(CETA_SO_LIB)//' Makefile.am > Makefile.am.bak
+         sed 's/libceta.so.1/libceta.dylib/' Makefile.am.bak > Makefile.am
+         autoreconf -i
+         CXXFLAGS="-std=c++17" ./configure --prefix=/
+    - name: Compile
+      run: make
+    - name: Package
+      run: |
+        mkdir -p installdir/lib
+        DESTDIR=installdir make install
+        cd installdir
+        strip -ru lib/libceta.dylib
+        tar -zcf ../libceta-darwin-arm64.tar.gz *
+    - name: Upload binaries
+      uses: softprops/action-gh-release@v3
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        body: Binaries
+        files: libceta-darwin-arm64.tar.gz
+        tag_name: latest

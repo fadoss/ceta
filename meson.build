@@ -12,6 +12,14 @@ sourceFiles = [
 	'ceta/ta.cc',
 ]
 
+install_headers(
+  'ceta/ceta.hh',
+  'ceta/export.h',
+  'ceta/membership.hh',
+  'ceta/subset_construction.hh',
+  'ceta/ta.hh',
+)
+
 #
 ## Build configuration
 
@@ -29,7 +37,7 @@ configure_file(output: 'config.h', configuration: conf)
 #
 ## Static and dynamic libraries
 
-libceta = both_libraries('ceta', sourceFiles, gnu_symbol_visibility: 'hidden', install: true)
+libceta = both_libraries('ceta', sourceFiles, gnu_symbol_visibility: 'internal', install: true)
 
 #
 # Tests (can be run with meson test)
@@ -50,7 +58,7 @@ endforeach
 doxygen = find_program('doxygen', required: false)
 
 if doxygen.found()
-  # custom_target('docs', doxygen, build_by_default: false)
+  # custom_target('docs', command: ['doxygen'], build_by_default: false)
 endif
 
 #

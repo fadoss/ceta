@@ -1042,7 +1042,7 @@ namespace impl {
 
       // Indices stores which indices to check in solution. If a vector is
       // positive at one of these indices, then add it is a constant.
-      size_t posidx[dim-1];
+      size_t posidx[dim];
       size_t* posidxEnd(posidx);
 
       // Initialize posidx
